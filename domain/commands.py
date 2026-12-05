@@ -1,5 +1,7 @@
 """Transport-independent operations available at the three museum desks."""
-from domain import cabinet_catalog, custody_moves, glossary, handover, visitor_ledger, visitor_search
+from domain import (
+    cabinet_catalog, custody_moves, glossary, handover, reference_cards, visitor_ledger, visitor_search,
+)
 
 PUBLIC = {"admin", "operator", "viewer"}
 STAFF = {"admin", "operator"}
@@ -30,6 +32,12 @@ OPERATIONS = {
     "search-preview": (visitor_search.preview, PUBLIC),
     "preview-successor": (visitor_search.preview_draft, STAFF),
     "compare-visitor-impact": (visitor_search.compare_search, STAFF),
+    "card-preview": (reference_cards.preview, STAFF),
+    "issue-cards": (reference_cards.prepare, STAFF),
+    "reconcile-cards": (reference_cards.reconcile, STAFF),
+    "reference-card": (reference_cards.lookup, PUBLIC),
+    "list-cards": (reference_cards.listing, STAFF),
+    "record-card-use": (reference_cards.record_use, STAFF),
     "search": (visitor_ledger.run_lookup, PUBLIC),
     "read-search": (visitor_ledger.record, STAFF),
     "recent-searches": (visitor_ledger.desk_recent, STAFF),
@@ -40,4 +48,11 @@ OPERATIONS = {
 NO_REPLAY = {
     "browse-cabinets", "specimen-history", "inspect-move", "inspect-edition", "edition-delta", "check-handover",
     "verify-handoff", "edition-registry", "search-preview", "preview-successor", "compare-visitor-impact", "read-search", "recent-searches", "read-directions",
+    "card-preview", "reference-card", "list-cards",
 }
+
+
+def worker_once(conn):
+    """Online background duty: retire cards the signed current edition re-judges."""
+    from domain import reference_cards
+    reference_cards.reconcile_current(conn)
